@@ -1,0 +1,61 @@
+@prefix rdfc: <https://w3id.org/rdf-connect#>.
+@prefix owl: <http://www.w3.org/2002/07/owl#>.
+@prefix stapi: <https://w3id.org/stapi#> .
+@prefix ex: <http://example.org/>.
+@prefix tree: <https://w3id.org/tree#>.
+@prefix sosa: <http://www.w3.org/ns/sosa/>.
+@prefix ssn: <http://www.w3.org/ns/ssn/>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix rdfl: <https://w3id.org/rdf-lens/ontology#>.
+
+### Import runners and processors
+<> owl:imports <./node_modules/@rdfc/js-runner/index.ttl>.
+<> owl:imports <./node_modules/ldes-client/processor.ttl>.
+<> owl:imports <./processors/http-utils-processor-ts/processors.ttl>.
+<> owl:imports <./node_modules/@rdfc/log-processor-ts/processor.ttl>.
+
+### Define the channels
+<members> a rdfc:Reader, rdfc:Writer.
+
+### Define the pipeline
+<> a rdfc:Pipeline;
+    rdfc:consistsOf [
+       rdfc:instantiates rdfc:NodeRunner;
+       rdfc:processor <ldes-client>, <fetch>;    
+    ].
+
+### Define the processors
+<ldes-client> a rdfc:LdesClient;
+    rdfc:FetchConfig [ 
+        rdfc:concurrent 1;
+        rdfc:retry [
+            rdfc:maxRetries 15;
+        ];
+    ] ;
+    rdfc:url [ a rdfl:EnvVariable;
+		rdfl:envDefault "";
+		rdfl:envKey "URL";
+	];
+    rdfc:follow true;
+    rdfc:output <members> .
+
+<fetch> a rdfc:HttpFetch;
+    rdfc:url [ a rdfl:EnvVariable;
+		rdfl:envDefault "";
+		rdfl:envKey "STORE";
+	];
+    rdfc:reader <members>;
+    rdfc:options [
+        rdfc:method "POST";
+        rdfc:headers "Content-Type: text/turtle";
+        rdfc:acceptStatusCodes "200-300";
+        rdfc:bodyCanBeEmpty true;
+        rdfc:timeOutMilliseconds 5000;
+        rdfc:errorsAreFatal true
+    ].
+
+# # Processor to log the output
+# <logger> a rdfc:LogProcessorJs;
+#     rdfc:reader <members>;
+#     rdfc:level "info";
+#     rdfc:label "log".
